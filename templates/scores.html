@@ -4,41 +4,108 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Scores</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; }
-    table { border-collapse: collapse; width: 100%; max-width: 840px; }
-    th, td { border: 1px solid #e2e8f0; padding: 8px 12px; text-align: left; }
-    th { background: #f8fafc; }
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
-  <h1>Derniers scores</h1>
-  <p><a href="{{ url_for('index') }}">← Retour au menu</a></p>
-  {% if scores %}
-    <table>
-      <thead>
-        <tr>
-          <th>Rang</th>
-          <th>Date (UTC)</th>
-          <th>Utilisateur</th>
-          <th>Thème</th>
-          <th>Score</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for s in scores %}
+  <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+    <span class="light">
+      <span class="icon-base">💡</span>
+      <span class="icon-overlay">❌</span>
+    </span>
+    <span class="dark">💡</span>
+  </button>
+  <button id="color-picker" class="color-picker" aria-label="Choisir la couleur du fond">🎨</button>
+  <div id="color-menu" class="color-menu">
+    <button class="color-option" data-color="blue" title="Bleu"></button>
+    <button class="color-option active" data-color="purple" title="Violet"></button>
+    <button class="color-option" data-color="pink" title="Rose"></button>
+    <button class="color-option" data-color="green" title="Vert"></button>
+    <button class="color-option" data-color="orange" title="Orange"></button>
+    <button class="color-option" data-color="flowers" title="Fleurs">🌸</button>
+    <button class="color-option" data-color="sakura" title="Sakura">🌸</button>
+    <button class="color-option" data-color="stars" title="Étoiles">⭐</button>
+    <button class="color-option" data-color="ocean" title="Océan">🌊</button>
+  </div>
+  <div class="container fade-in">
+    <div class="nav-links">
+      <a href="{{ url_for('index') }}">← Retour au menu</a>
+    </div>
+    <h1>🏆 Classement des scores</h1>
+    {% if scores %}
+      <table>
+        <thead>
           <tr>
-            <td>{{ loop.index }}</td>
-            <td>{{ s.created_at }}</td>
-            <td>{{ s.username }}</td>
-            <td>{{ s.theme }}</td>
-            <td>{{ s.score }}</td>
+            <th>🥇 Rang</th>
+            <th>📅 Date (UTC)</th>
+            <th>👤 Utilisateur</th>
+            <th>📚 Thème</th>
+            <th>🎯 Score</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p>Aucun score pour le moment.</p>
-  {% endif %}
+        </thead>
+        <tbody>
+          {% for s in scores %}
+            <tr>
+              <td><strong>{{ loop.index }}</strong></td>
+              <td>{{ s.created_at }}</td>
+              <td>{{ s.username }}</td>
+              <td>{{ s.theme }}</td>
+              <td><strong>{{ s.score }}/10</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="text-align: center; color: #718096;">🎮 Aucun score pour le moment. Sois le premier à jouer !</p>
+    {% endif %}
+  </div>
+  <script>
+    // Dark mode toggle
+    (function() {
+      const toggle = document.getElementById('theme-toggle');
+      const colorPicker = document.getElementById('color-picker');
+      const colorMenu = document.getElementById('color-menu');
+      const body = document.body;
+      
+      if (localStorage.getItem('darkMode') === 'enabled') {
+        body.classList.add('dark-mode');
+      }
+      
+      const savedColor = localStorage.getItem('colorTheme') || 'purple';
+      body.setAttribute('data-color-theme', savedColor);
+      document.querySelector(`.color-option[data-color="${savedColor}"]`)?.classList.add('active');
+      
+      toggle.addEventListener('click', () => {
+        body.classList.toggle('dark-mode');
+        
+        if (body.classList.contains('dark-mode')) {
+          localStorage.setItem('darkMode', 'enabled');
+        } else {
+          localStorage.setItem('darkMode', null);
+        }
+      });
+      
+      colorPicker.addEventListener('click', () => {
+        colorMenu.classList.toggle('show');
+      });
+      
+      document.querySelectorAll('.color-option').forEach(option => {
+        option.addEventListener('click', () => {
+          const color = option.getAttribute('data-color');
+          body.setAttribute('data-color-theme', color);
+          localStorage.setItem('colorTheme', color);
+          
+          document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('active'));
+          option.classList.add('active');
+          colorMenu.classList.remove('show');
+        });
+      });
+      
+      document.addEventListener('click', (e) => {
+        if (!colorPicker.contains(e.target) && !colorMenu.contains(e.target)) {
+          colorMenu.classList.remove('show');
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -4,22 +4,34 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Quiz - {{ theme }}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; }
-    .error { color: #b91c1c; margin: 8px 0; }
-    .muted { color: #475569; }
-    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; max-width: 720px; }
-    .options { display: grid; gap: 8px; margin: 12px 0; }
-    button { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: white; cursor: pointer; }
-    button:hover { background: #f8fafc; }
-    .ok { color: #166534; }
-    .ko { color: #b91c1c; }
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
-  <a href="{{ url_for('index') }}">← Retour</a>
-  <h1>{{ theme }}</h1>
-  <p class="muted">{{ progress }} • Niveau: <strong>{{ session.get('level', 'Moyen') }}</strong> • Utilisateur: <strong>{{ username }}</strong> • Score: <strong>{{ score }}</strong></p>
+  <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+    <span class="light">
+      <span class="icon-base">💡</span>
+      <span class="icon-overlay">❌</span>
+    </span>
+    <span class="dark">💡</span>
+  </button>
+  <button id="color-picker" class="color-picker" aria-label="Choisir la couleur du fond">🎨</button>
+  <div id="color-menu" class="color-menu">
+    <button class="color-option" data-color="blue" title="Bleu"></button>
+    <button class="color-option active" data-color="purple" title="Violet"></button>
+    <button class="color-option" data-color="pink" title="Rose"></button>
+    <button class="color-option" data-color="green" title="Vert"></button>
+    <button class="color-option" data-color="orange" title="Orange"></button>
+    <button class="color-option" data-color="flowers" title="Fleurs">🌸</button>
+    <button class="color-option" data-color="sakura" title="Sakura">🌸</button>
+    <button class="color-option" data-color="stars" title="Étoiles">⭐</button>
+    <button class="color-option" data-color="ocean" title="Océan">🌊</button>
+  </div>
+  <div class="container fade-in">
+    <div class="nav-links">
+      <a href="{{ url_for('index') }}">← Retour au menu</a>
+    </div>
+    <h1>📚 {{ theme }}</h1>
+    <p class="progress-text">{{ progress }} • Niveau: <strong>{{ session.get('level', 'Moyen') }}</strong> • Utilisateur: <strong>{{ username }}</strong> • Score: <strong>🎯 {{ score }}/10</strong></p>
 
   {% if api_error %}
     <div class="error">⚠️ Erreur API: {{ api_error }}</div>
@@ -28,23 +40,72 @@
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       {% for category, msg in messages %}
-        <div class="{{ 'ok' if category == 'success' else 'ko' }}">{{ msg }}</div>
+        <div class="{{ 'success' if category == 'success' else 'error' }}">{{ msg }}</div>
       {% endfor %}
     {% endif %}
   {% endwith %}
 
-  <div class="card">
-    <h2 style="margin-top:0">{{ question.question }}</h2>
-    <form action="{{ url_for('quiz') }}" method="post">
-      <div class="options">
-        {% for opt in question.options %}
-          <label>
-            <input type="radio" name="choice" value="{{ opt }}" /> {{ opt }}
-          </label>
-        {% endfor %}
-      </div>
-      <button type="submit">Valider et passer à la suivante</button>
-    </form>
+  <div class="question-text">
+    ❓ {{ question.question }}
   </div>
+  <form action="{{ url_for('quiz') }}" method="post">
+    <div class="options-grid">
+      {% for opt in question.options %}
+        <button type="submit" name="choice" value="{{ opt }}" class="option-button">
+          {{ opt }}
+        </button>
+      {% endfor %}
+    </div>
+  </form>
+  </div>
+  <script>
+    // Dark mode toggle
+    (function() {
+      const toggle = document.getElementById('theme-toggle');
+      const colorPicker = document.getElementById('color-picker');
+      const colorMenu = document.getElementById('color-menu');
+      const body = document.body;
+      
+      if (localStorage.getItem('darkMode') === 'enabled') {
+        body.classList.add('dark-mode');
+      }
+      
+      const savedColor = localStorage.getItem('colorTheme') || 'purple';
+      body.setAttribute('data-color-theme', savedColor);
+      document.querySelector(`.color-option[data-color="${savedColor}"]`)?.classList.add('active');
+      
+      toggle.addEventListener('click', () => {
+        body.classList.toggle('dark-mode');
+        
+        if (body.classList.contains('dark-mode')) {
+          localStorage.setItem('darkMode', 'enabled');
+        } else {
+          localStorage.setItem('darkMode', null);
+        }
+      });
+      
+      colorPicker.addEventListener('click', () => {
+        colorMenu.classList.toggle('show');
+      });
+      
+      document.querySelectorAll('.color-option').forEach(option => {
+        option.addEventListener('click', () => {
+          const color = option.getAttribute('data-color');
+          body.setAttribute('data-color-theme', color);
+          localStorage.setItem('colorTheme', color);
+          
+          document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('active'));
+          option.classList.add('active');
+          colorMenu.classList.remove('show');
+        });
+      });
+      
+      document.addEventListener('click', (e) => {
+        if (!colorPicker.contains(e.target) && !colorMenu.contains(e.target)) {
+          colorMenu.classList.remove('show');
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
