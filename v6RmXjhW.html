@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz - Choix du thème</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+    .error { color: #b91c1c; margin: 8px 0; }
+    .success { color: #166534; }
+    .muted { color: #475569; }
+    button { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: white; cursor: pointer; }
+    button:hover { background: #f8fafc; }
+    input[type="text"] { padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; }
+    form.inline { display: inline; }
+  </style>
+</head>
+<body>
+  <h1>Quiz interactif</h1>
+  <p class="muted">Réponds à 10 questions générées par IA selon le thème choisi.</p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="{{ 'error' if category == 'error' else 'success' }}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% if api_error %}
+    <div class="error">⚠️ Erreur API: {{ api_error }}</div>
+  {% endif %}
+
+  <h2>Ton nom d'utilisateur</h2>
+  <form id="name-form" style="max-width:420px; margin-bottom:16px;">
+    <input type="text" id="username" name="username" placeholder="Ex: Marie" value="{{ username or '' }}" />
+  </form>
+
+  <h2>Choisis un niveau</h2>
+  <form id="level-form" style="max-width:420px; margin-bottom:16px;">
+    <select id="level" name="level" style="padding:8px; border-radius:6px; border:1px solid #cbd5e1; width:100%;">
+      {% for lvl in levels %}
+        <option value="{{ lvl }}" {% if lvl == selected_level %}selected{% endif %}>{{ lvl }}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  <h2>Choisis un thème</h2>
+  <div class="grid">
+    {% for t in themes %}
+      <div class="card">
+        <div><strong>{{ t }}</strong></div>
+        {% set best = best_scores.get(t) if best_scores else None %}
+        {% if best %}
+          <div class="muted">Meilleur: {{ best.username }} ({{ best.score }}/10)</div>
+        {% else %}
+          <div class="muted">Aucun score pour l'instant.</div>
+        {% endif %}
+        <form class="inline need-username" action="{{ url_for('start') }}" method="post">
+          <input type="hidden" name="theme" value="{{ t }}" />
+          <input type="hidden" name="username" value="" />
+          <input type="hidden" name="level" value="" />
+          <button type="submit">Démarrer</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+
+  <h3>Ou saisis un autre thème</h3>
+  <form action="{{ url_for('start') }}" method="post" style="max-width: 420px;">
+    <input type="text" name="theme" placeholder="Ex: Histoire, Sciences, Football, ..." />
+    <input type="text" name="username" placeholder="Ton nom d'utilisateur" value="{{ username or '' }}" />
+    <select name="level" style="margin-top:8px; padding:8px; border-radius:6px; border:1px solid #cbd5e1; width:100%;">
+      {% for lvl in levels %}
+        <option value="{{ lvl }}" {% if lvl == selected_level %}selected{% endif %}>{{ lvl }}</option>
+      {% endfor %}
+    </select>
+    <div style="margin-top:8px"><button type="submit">Générer et démarrer</button></div>
+  </form>
+
+  <p class="muted" style="margin-top: 2rem;">Astuce: configure la variable d’environnement <code>OPENAI_API_KEY</code> pour la génération via ChatGPT. En cas d’erreur, des questions locales seront utilisées.</p>
+</body>
+<script>
+  (function() {
+    const nameInput = document.getElementById('username');
+    const levelInput = document.getElementById('level');
+    const forms = document.querySelectorAll('form.need-username');
+    forms.forEach(f => {
+      f.addEventListener('submit', (e) => {
+        const hiddenName = f.querySelector('input[name="username"]');
+        const hiddenLevel = f.querySelector('input[name="level"]');
+        if (nameInput && nameInput.value.trim()) {
+          hiddenName.value = nameInput.value.trim();
+        } else {
+          e.preventDefault();
+          alert("Merci de renseigner un nom d'utilisateur.");
+        }
+        if (hiddenLevel && levelInput) {
+          hiddenLevel.value = levelInput.value;
+        }
+      });
+    });
+  })();
+  </script>
+</html>

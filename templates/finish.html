@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz terminé</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; max-width: 600px; }
+    button { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: white; cursor: pointer; }
+    button:hover { background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Quiz terminé !</h1>
+    {% if theme %}<p>Thème: <strong>{{ theme }}</strong></p>{% endif %}
+    {% if username %}<p>Utilisateur: <strong>{{ username }}</strong></p>{% endif %}
+    <p>Score final: <strong>{{ score }}</strong> / 10</p>
+    <p>Ton score a été enregistré.</p>
+    <p><a href="{{ url_for('scores') }}">Voir les derniers scores</a></p>
+    <form action="{{ url_for('reset') }}" method="post">
+      <button type="submit">Retour au menu</button>
+    </form>
+  </div>
+</body>
+</html>

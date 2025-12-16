@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scores</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; width: 100%; max-width: 840px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 12px; text-align: left; }
+    th { background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <h1>Derniers scores</h1>
+  <p><a href="{{ url_for('index') }}">← Retour au menu</a></p>
+  {% if scores %}
+    <table>
+      <thead>
+        <tr>
+          <th>Rang</th>
+          <th>Date (UTC)</th>
+          <th>Utilisateur</th>
+          <th>Thème</th>
+          <th>Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scores %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ s.created_at }}</td>
+            <td>{{ s.username }}</td>
+            <td>{{ s.theme }}</td>
+            <td>{{ s.score }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Aucun score pour le moment.</p>
+  {% endif %}
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz - {{ theme }}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    .error { color: #b91c1c; margin: 8px 0; }
+    .muted { color: #475569; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; max-width: 720px; }
+    .options { display: grid; gap: 8px; margin: 12px 0; }
+    button { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: white; cursor: pointer; }
+    button:hover { background: #f8fafc; }
+    .ok { color: #166534; }
+    .ko { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <a href="{{ url_for('index') }}">← Retour</a>
+  <h1>{{ theme }}</h1>
+  <p class="muted">{{ progress }} • Niveau: <strong>{{ session.get('level', 'Moyen') }}</strong> • Utilisateur: <strong>{{ username }}</strong> • Score: <strong>{{ score }}</strong></p>
+
+  {% if api_error %}
+    <div class="error">⚠️ Erreur API: {{ api_error }}</div>
+  {% endif %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="{{ 'ok' if category == 'success' else 'ko' }}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="card">
+    <h2 style="margin-top:0">{{ question.question }}</h2>
+    <form action="{{ url_for('quiz') }}" method="post">
+      <div class="options">
+        {% for opt in question.options %}
+          <label>
+            <input type="radio" name="choice" value="{{ opt }}" /> {{ opt }}
+          </label>
+        {% endfor %}
+      </div>
+      <button type="submit">Valider et passer à la suivante</button>
+    </form>
+  </div>
+</body>
+</html>
