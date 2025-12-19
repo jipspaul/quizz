@@ -15,7 +15,7 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "scores.db")
 
 # Thèmes disponibles (sans questions prédéfinies)
 
-THEMES = ["Maths", "Géographie", "Football"]
+THEMES = ["Maths", "Géographie"]
 
 DEFAULT_QUESTIONS = [
     {"question": "Question 1 (exemple)", "options": ["A", "B", "C", "D"], "answer": "A"},
@@ -65,8 +65,10 @@ def generate_questions_via_api(theme: str, level: Optional[str] = None) -> Tuple
 
     system_prompt = (
         'Tu génères 10 questions QCM courtes en français sur un thème donné. '
-        'Réponds uniquement en JSON, format: {"questions": [ {"question": "str", "options": ["str","str","str","str"], "answer": "str" } ] }. '
-        'Pas de texte hors JSON.'
+        'Réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ou après. '
+        'Format strict: {"questions": [ {"question": "texte", "options": ["A","B","C","D"], "answer": "A" } ] }. '
+        'Les guillemets doivent être correctement échappés. '
+        'Pas de commentaires, pas de markdown, juste le JSON brut.'
     )
     lvl = (level or "Moyen").strip()
     
@@ -131,10 +133,31 @@ def generate_questions_via_api(theme: str, level: Optional[str] = None) -> Tuple
     if not output_text:
         return None, "Impossible d'extraire le texte de sortie"
 
+    # Nettoyer le texte pour extraire uniquement le JSON
+    output_text = output_text.strip()
+    
+    # Chercher le JSON entre les marqueurs de code si présents
+    if "```json" in output_text:
+        start = output_text.find("```json") + 7
+        end = output_text.find("```", start)
+        if end != -1:
+            output_text = output_text[start:end].strip()
+    elif "```" in output_text:
+        start = output_text.find("```") + 3
+        end = output_text.find("```", start)
+        if end != -1:
+            output_text = output_text[start:end].strip()
+    
+    # Trouver le premier { et le dernier }
+    first_brace = output_text.find("{")
+    last_brace = output_text.rfind("}")
+    if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
+        output_text = output_text[first_brace:last_brace+1]
+
     try:
         parsed = json.loads(output_text)
-    except ValueError:
-        return None, "JSON généré invalide"
+    except ValueError as e:
+        return None, f"JSON généré invalide: {str(e)[:100]}"
 
     questions = parsed.get("questions") if isinstance(parsed, dict) else None
     if not questions or not isinstance(questions, list):
@@ -209,6 +232,8 @@ def start():
         session["api_error"] = err
     else:
         session["api_error"] = None
+        # Sauvegarder le nouveau thème avec ses questions
+        save_theme(theme, questions)
 
     session["username"] = username
     session["theme"] = theme
@@ -293,7 +318,29 @@ def finish():
 
 @app.post("/reset")
 def reset():
+    # Sauvegarder le thème, le nom d'utilisateur et le niveau avant de réinitialiser
+    theme = session.get("theme")
+    username = session.get("username")
+    level = session.get("level", "Moyen")
+    
+    # Réinitialiser la session
     session.clear()
+    
+    # Si on a un thème, recommencer directement le quiz avec ce thème
+    if theme and username:
+        session["theme"] = theme
+        session["username"] = username
+        session["level"] = level
+        session["score"] = 0
+        session["current"] = 0
+        
+        # Regénérer les questions pour ce thème
+        questions = generate_questions(theme, level)
+        session["questions"] = questions
+        
+        return redirect(url_for("quiz"))
+    
+    # Sinon, retourner à l'index
     return redirect(url_for("index"))
 
 

@@ -5,8 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Quiz - Choix du thème</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 </head>
 <body>
+  <!-- Loading overlay with Lottie animation -->
+  <div id="loading-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 9999; justify-content: center; align-items: center; flex-direction: column;">
+    <div id="lottie-loading" style="width: 300px; height: 300px;"></div>
+    <p style="color: white; font-size: 1.5rem; margin-top: 1rem; font-weight: bold;">Chargement du quiz...</p>
+  </div>
   <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
     <span class="light">
       <span class="icon-base">💡</span>
@@ -27,7 +33,10 @@
     <button class="color-option" data-color="ocean" title="Océan">🌊</button>
   </div>
   <div class="container fade-in">
-    <h1>🎮 Quiz interactif</h1>
+    <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+      <h1 style="margin: 0;">🎮 Quiz interactif</h1>
+      <div id="lottie-animation" style="width: 100px; height: 100px;"></div>
+    </div>
     <p class="muted">🤖 Réponds à 10 questions générées par IA selon le thème choisi.</p>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -96,20 +105,49 @@
   (function() {
     const nameInput = document.getElementById('username');
     const levelInput = document.getElementById('level');
-    const forms = document.querySelectorAll('form.need-username');
+    const forms = document.querySelectorAll('form.need-username, form[action*="start"]');
+    const loadingOverlay = document.getElementById('loading-overlay');
+    let rocketAnimation;
+    
     forms.forEach(f => {
       f.addEventListener('submit', (e) => {
         const hiddenName = f.querySelector('input[name="username"]');
         const hiddenLevel = f.querySelector('input[name="level"]');
-        if (nameInput && nameInput.value.trim()) {
-          hiddenName.value = nameInput.value.trim();
-        } else {
-          e.preventDefault();
-          alert("Merci de renseigner un nom d'utilisateur.");
+        
+        // Vérifier le nom d'utilisateur pour les formulaires qui en ont besoin
+        if (f.classList.contains('need-username')) {
+          if (nameInput && nameInput.value.trim()) {
+            hiddenName.value = nameInput.value.trim();
+          } else {
+            e.preventDefault();
+            alert("Merci de renseigner un nom d'utilisateur.");
+            return;
+          }
         }
+        
         if (hiddenLevel && levelInput) {
           hiddenLevel.value = levelInput.value;
         }
+        
+        // Afficher l'overlay avec l'animation
+        e.preventDefault();
+        loadingOverlay.style.display = 'flex';
+        
+        // Charger et lancer l'animation Lottie Rocket
+        if (!rocketAnimation) {
+          rocketAnimation = lottie.loadAnimation({
+            container: document.getElementById('lottie-loading'),
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            path: "{{ url_for('static', filename='animation/Rocket launch.json') }}"
+          });
+        }
+        
+        // Soumettre le formulaire après 2 secondes
+        setTimeout(() => {
+          f.submit();
+        }, 2000);
       });
     });
   })();
@@ -160,6 +198,17 @@
       if (!colorPicker.contains(e.target) && !colorMenu.contains(e.target)) {
         colorMenu.classList.remove('show');
       }
+    });
+  })();
+
+  // Lottie animation
+  (function() {
+    lottie.loadAnimation({
+      container: document.getElementById('lottie-animation'),
+      renderer: 'svg',
+      loop: true,
+      autoplay: true,
+      path: "{{ url_for('static', filename='animation/Confetti.json') }}"
     });
   })();
   </script>
